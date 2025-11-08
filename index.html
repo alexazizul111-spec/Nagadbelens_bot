@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>নগদ ইন্টারফেস</title>
+       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #ffffff; 
+            padding-bottom: 70px; 
+        }
+
+        /* === প্রাথমিক সেটআপ স্ক্রিন (ডিফল্টভাবে এটিই দেখা যাবে) === */
+        #setup-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #F8F8F8;
+            display: flex; /* এটি সেটআপ স্ক্রিন দেখাবে */
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        .setup-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 85%;
+            max-width: 320px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .setup-content img {
+            width: 100px;
+            margin-bottom: 15px;
+        }
+
+        .setup-content h3 {
+            margin-top: 0;
+            color: #E54D26;
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* --- ইনপুট টাইপ "text" করা হয়েছে --- */
+        .setup-content input[type="text"] {
+            width: 90%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .setup-content button {
+            width: 100%;
+            padding: 12px;
+            background-color: #E54D26;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* === মূল অ্যাপ কন্টেইনার (প্রথমে হাইড থাকবে) === */
+        #main-app-container {
+            display: none; /* প্রথমে হাইড থাকবে */
+        }
+        /* ---------------------------------- */
+
+
+        /* --- স্ট্যাটাস বার --- */
+        .status-bar {
+            background-color: #E54D26; 
+            color: white;
+            padding: 5px 12px; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px; 
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .left-side { padding-left: 5px; }
+        .right-side { display: flex; align-items: center; gap: 6px; }
+        .signal-bars { display: flex; align-items: flex-end; gap: 1.5px; height: 12px; }
+        .signal-bars .bar { background-color: white; width: 2.5px; border-radius: 1px; }
+        .bar-1 { height: 3px; } .bar-2 { height: 5px; } .bar-3 { height: 7px; }
+        .bar-4 { height: 10px; } .bar-5 { height: 12px; opacity: 0.4; }
+        .network-speed { 
+            font-size: 9px; 
+            line-height: 1.1; text-align: center; margin: 0 2px; font-weight: normal; 
+        }
+        .network-speed span { display: block; }
+        .battery-icon {
+            border: 2px solid white; /* <--- পরিবর্তন করা হয়েছে (1.5px থেকে 2px) */
+            border-radius: 3px; 
+            position: relative;
+            margin-left: 5px;
+            width: 24px; height: 9px; 
+            display: flex; align-items: center; justify-content: center;
+        }
+        .battery-icon::after {
+            content: ''; width: 2px; /* <--- পরিবর্তন করা হয়েছে (1.5px থেকে 2px) */
+            height: 4px; 
+            background-color: white;
+            position: absolute; right: -5px; /* <--- পরিবর্তন করা হয়েছে (-4px থেকে -5px) */
+            top: 50%;
+            transform: translateY(-50%); border-radius: 0 1px 1px 0;
+        }
+        .battery-level {
+            position: absolute; left: 1.5px; top: 1.5px; bottom: 1.5px; /* <--- পরিবর্তন করা হয়েছে (1px থেকে 1.5px) */
+            background-color: white; border-radius: 1px; /* <--- পরিবর্তন করা হয়েছে (1.5px থেকে 1px) */
+            z-index: 1;
+        }
+        .battery-text {
+            position: relative; z-index: 2; 
+            font-size: 8px; 
+            font-weight: bold; color: #E54D26; 
+        }
+        
+        /* --- মূল কন্টেন্ট --- */
+        .main-content {
+            min-height: 100vh;
+        }
+        
+        .header-image-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .header-image {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        /* --- ব্যালেন্স বক্স --- */
+        .balance-box {
+            position: absolute;
+            top: 74%; 
+            left: 50%;
+            transform: translate(-50%, -50%); 
+            height: 30px; 
+            background-color: white;
+            border-radius: 20px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 12px; 
+            box-sizing: border-box; 
+            white-space: nowrap; 
+        }
+        .balance-box img {
+            height: 21px; 
+            margin-right: 10px; 
+        }
+        .balance-box span {
+            font-size: 14.5px;
+            font-weight: bold;
+            color: #E54D26; 
+            position: relative;
+            top: 1px;
+        }
+        
+        /* --- নেভিগেশন বার --- */
+        .bottom-nav-bar {
+            background-color: #ffffff;
+            border-top: 1px solid #f0f0f0;
+            position: fixed; 
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.05);
+        }
+        .nav-bar-image {
+            width: 100%; 
+            height: auto; 
+            display: block; 
+        }
+        
+        /* --- লোডার স্টাইল (সেটআপের জন্য) --- */
+        .loading-container {
+            display: none; /* ডিফল্টভাবে হাইড */
+            margin-top: 20px;
+        }
+        
+        .loading-text {
+            font-size: 18px;
+            font-weight: bold;
+            color: #E54D26;
+        }
+        
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #E54D26;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="setup-screen">
+        <div class="setup-content">
+            <img src="https://i.ibb.co/cSBTMBs2/imgbbpic.jpg" alt="Nagad Logo">
+            
+            <div id="setup-input-section">
+                <h3>নগদ ব্যালেন্স সেট করুন</h3>
+                <input type="text" id="setup-balance-input" placeholder="যেমন: 3,500.50">
+                <button onclick="submitInitialBalance()">যোগ করুন</button>
+            </div>
+
+            <div id="setup-loading-container" class="loading-container">
+                <div class="loader"></div>
+                <span id="setup-loading-text" class="loading-text">0%</span>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="main-app-container">
+        
+        <div class="status-bar">
+            <div class="left-side" id="clock-time"></div>
+            <div class="right-side">
+                <i class="fas fa-volume-mute"></i> 
+                <i class="fas fa-ban"></i> 
+                <i class="fas fa-wifi"></i> 
+                <div class="signal-bars">
+                    <span class="bar bar-1"></span> <span class="bar bar-2"></span>
+                    <span class="bar bar-3"></span> <span class="bar bar-4"></span>
+                    <span class="bar bar-5"></span>
+                </div>
+                <div class="network-speed">
+                    6.4 <span>K/s</span>
+                </div>
+                <div class="battery-icon">
+                    <div class="battery-level" id="battery-level-fill"></div>
+                    <span class="battery-text" id="battery-text-value"></span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="header-image-container" id="header-container">
+                <img src="https://i.ibb.co/Xf8SSSwb/imgbbpic.jpg" alt="Header Image" class="header-image">
+                <div class="balance-box">
+                    <img src="https://i.ibb.co/cSBTMBs2/imgbbpic.jpg" alt="Nagad Logo"> 
+                    <span id="balance-display">0.00 টাকা</span>
+                </div>
+            </div>
+            <img src="https://i.ibb.co/gLnhWdWn/imgbbpic.jpg" alt="Middle Content Image" class="header-image">
+        </div>
+
+        <div class="bottom-nav-bar">
+            <img src="https://i.ibb.co/B58pr2MQ/imgbbpic.jpg?text=Your+Nav+Bar+Image+Here" alt="নেভিগেশন বার" class="nav-bar-image">
+        </div>
+    
+    </div> <script>
+        // === সকল এলিমেন্ট ===
+        const setupScreen = document.getElementById('setup-screen');
+        const mainAppContainer = document.getElementById('main-app-container');
+        const balanceDisplay = document.getElementById('balance-display');
+        const headerContainer = document.getElementById('header-container');
+
+        // সেটআপ স্ক্রিন এলিমেন্ট
+        const setupInputSection = document.getElementById('setup-input-section');
+        const setupBalanceInput = document.getElementById('setup-balance-input');
+        const setupLoadingContainer = document.getElementById('setup-loading-container');
+        const setupLoadingText = document.getElementById('setup-loading-text');
+
+        
+        // --- ১. ব্যালেন্স ফরম্যাট করার ফাংশন (মুছে ফেলা হয়েছে) ---
+
+        // --- ২. ৫ সেকেন্ডের লোডিং দেখানোর ফাংশন ---
+        function runLoadingProcess(loadingTextElement, callback) {
+            let progress = 0;
+            loadingTextElement.innerText = '0%';
+
+            const interval = setInterval(() => {
+                progress += 20; // প্রতি সেকেন্ডে ২০%
+                loadingTextElement.innerText = `${progress}%`;
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(callback, 300); 
+                }
+            }, 1000); // ১ সেকেন্ড
+        }
+
+        // --- ৩. প্রাথমিক ব্যালেন্স সেটআপ ---
+        function submitInitialBalance() {
+            // ইনপুট থেকে সরাসরি টেক্সট ভ্যালু নেওয়া
+            const newValue = setupBalanceInput.value;
+            
+            // ইনপুট খালি কিনা তা পরীক্ষা করা
+            if (!newValue || newValue.trim() === '') {
+                alert('অনুগ্রহ করে টাকার পরিমাণ লিখুন।');
+                return;
+            }
+
+            // ইনপুট হাইড করে লোডিং দেখানো
+            setupInputSection.style.display = 'none';
+            setupLoadingContainer.style.display = 'block';
+
+            // ৫ সেকেন্ড লোডিং প্রসেস চালানো
+            runLoadingProcess(setupLoadingText, () => {
+                // লোডিং শেষে...
+                
+                // --- কোনো ফরম্যাটিং নয়, সরাসরি ইনপুট + "টাকা" ---
+                const formattedValue = newValue + " টাকা";
+                
+                // ব্যালেন্স প্রদর্শন করা
+                balanceDisplay.innerText = formattedValue;
+
+                // সেটআপ স্ক্রিন হাইড করা এবং মূল অ্যাপ দেখানো
+                setupScreen.style.display = 'none';
+                mainAppContainer.style.display = 'block';
+                
+                // ইনপুট রিসেট করা
+                setupBalanceInput.value = '';
+                setupInputSection.style.display = 'block';
+                setupLoadingContainer.style.display = 'none';
+            });
+        }
+        
+        // --- ৪. হেডার ইমেজ ডাউনলোড ---
+        function downloadHeaderImage() {
+            const imageUrl = 'https://i.ibb.co/Xf8SSSwb/imgbbpic.jpg';
+            const imageName = 'nagad-header.jpg';
+
+            const a = document.createElement('a');
+            a.href = imageUrl;
+            a.download = imageName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // --- ৫. রিয়েল-টাইম ঘড়ি ---
+        function updateClock() {
+            const clockElement = document.getElementById('clock-time');
+            if (clockElement) {
+                const now = new Date();
+                const options = { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: 'numeric', hour12: true };
+                clockElement.innerText = now.toLocaleTimeString('en-US', options);
+            }
+        }
+
+        // --- ৬. ডায়নামিক ব্যাটারি লেভেল ---
+        function updateBattery() {
+            const batteryTextElement = document.getElementById('battery-text-value');
+            const batteryLevelElement = document.getElementById('battery-level-fill');
+            if (batteryTextElement && batteryLevelElement) {
+                const initialCharge = 77; 
+                let currentCharge = localStorage.getItem('batteryLevel');
+                if (currentCharge === null) {
+                    currentCharge = initialCharge;
+                } else {
+                    currentCharge = parseInt(currentCharge);
+                    if (currentCharge > 1) { currentCharge -= 1; }
+                }
+                localStorage.setItem('batteryLevel', currentCharge);
+                batteryTextElement.innerText = currentCharge;
+                batteryLevelElement.style.width = currentCharge + '%';
+            }
+        }
+
+        // --- ৭. পৃষ্ঠা লোড হলে যা যা চলবে ---
+        function initializePage() {
+            // ঘড়ি ও ব্যাটারি চালু করা
+            setInterval(updateClock, 1000);
+            updateClock();
+            updateBattery();
+            
+            // ছবি ডাউনলোডের ইভেন্ট সেট করা
+            headerContainer.addEventListener('click', downloadHeaderImage);
+
+            // পৃষ্ঠা লোড হলেই সেটআপ স্ক্রিন দেখাবে (CSS দ্বারা নিয়ন্ত্রিত)
+        }
+
+        // পৃষ্ঠা লোড হলে initializePage() ফাংশনটি চালানো
+        initializePage();
+        
+    </script>
+
+</body>
+</html>
